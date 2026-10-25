@@ -104,6 +104,7 @@ hl.window_rule({ match = { float = false, workspace = "f[1]" }, rounding = 0 })
 -----------------
 
 hl.config({
+	-- Overview plugin
     plugin = {
         scrolloverview = {
             gesture_distance = 300, -- how far is the "max" for the gesture
@@ -115,7 +116,7 @@ hl.config({
 
             shadow = {
                 enabled = true,
-                range = 50,
+                range = 30,
             },
         },
     },
@@ -132,9 +133,6 @@ hl.config({
 
         layout = "scrolling",
     },
-})
-
-hl.config({
     decoration = {
         rounding_power = 2,
 
@@ -156,9 +154,6 @@ hl.config({
             vibrancy  = 0.1696,
         },
     },
-})
-
-hl.config({
     animations = {
         enabled = true,
     },
@@ -190,21 +185,16 @@ hl.animation({ leaf = "workspacesIn",  enabled = true,  speed = 1.21, bezier = "
 hl.animation({ leaf = "workspacesOut", enabled = true,  speed = 1.94, bezier = "almostLinear", style = "slidefadevert" })
 hl.animation({ leaf = "zoomFactor",    enabled = true,  speed = 7,    bezier = "quick" })
 
+-- Layout options
 hl.config({
     dwindle = {
         preserve_split = true, -- You probably want this
         split_width_multiplier = 1.5,
     },
-})
-
-hl.config({
     master = {
-        new_status = "slave",
+    	new_status = "slave",
     },
-})
-
-hl.config({
-    scrolling = {
+	scrolling = {
         fullscreen_on_one_column = true,
         column_width = 0.5,
         focus_fit_method = 1,
@@ -212,6 +202,7 @@ hl.config({
     },
 })
 
+-- Miscellaneous options
 hl.config({
     misc = {
         force_default_wallpaper = 0,    -- Set to 0 or 1 to disable the anime mascot wallpapers
@@ -262,8 +253,7 @@ hl.config({
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
 
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
-local closeWindowBind = hl.bind(mainMod .. " + C", hl.dsp.window.close())
--- closeWindowBind:set_enabled(false)
+hl.bind(mainMod .. " + C", hl.dsp.window.close())
 hl.bind(mainMod .. " + CTRL + C", hl.dsp.window.kill())
 hl.bind(mainMod .. " + CTRL + Q", hl.dsp.exit())
 hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
@@ -281,9 +271,30 @@ hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("dms ipc call keybinds toggle hyprlan
 hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("dms ipc call notepad toggle"))
 hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("dms ipc call spotlight toggleQuery !"))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
-hl.bind(mainMod .. " + Y", hl.dsp.exec_cmd("hyprctl dispatch 'hl.config({cursor = {zoom_factor = 1.0,},})'"))
-hl.bind(mainMod .. " + SHIFT + Y", hl.dsp.exec_cmd("hyprctl dispatch 'hl.config({cursor = {zoom_factor = 4.0,},})'"))
-hl.bind(mainMod .. " + CTRL + Y", hl.dsp.exec_cmd("hyprctl dispatch 'hl.config({cursor = {zoom_factor = 2.0,},})'"))
+
+-- Zoom Binds
+local zoom_factor = 1.0
+local zoom_step = 0.5
+local function set_zoom()
+    hl.config({
+        cursor = {
+            zoom_factor = zoom_factor,
+        },
+    })
+end
+
+hl.bind(mainMod .. " + SHIFT + Y", function()
+    zoom_factor = math.max(1.0, zoom_factor - zoom_step)
+    set_zoom()
+end)
+hl.bind(mainMod .. " + Y", function()
+    zoom_factor = math.min(5.0, zoom_factor + zoom_step)
+    set_zoom()
+end)
+hl.bind(mainMod .. " + CTRL + Y", function()
+    zoom_factor = 1.0
+    set_zoom()
+end)
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -309,8 +320,8 @@ hl.bind(mainMod .. " + SHIFT + H", hl.dsp.layout("colresize -conf"))
 hl.bind(mainMod .. " + M", hl.dsp.layout("cyclenext"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.layout("cycleprev"))
 
--- Toggle ScrollOverview with SUPER+g
-hl.bind(mainMod .. " + G", function()
+-- Toggle ScrollOverview
+hl.bind(mainMod .. " + SPACE", function()
     hl.plugin.scrolloverview.overview("toggle all")
 end)
 
@@ -346,14 +357,13 @@ hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("dms ipc call mpris previous"),   { lo
 ---- WINDOWS AND WORKSPACES ----
 --------------------------------
 
-local suppressMaximizeRule = hl.window_rule({
+hl.window_rule({
     -- Ignore maximize requests from all apps. You'll probably like this.
     name  = "suppress-maximize-events",
     match = { class = ".*" },
 
     suppress_event = "maximize",
 })
--- suppressMaximizeRule:set_enabled(false)
 
 hl.window_rule({
     -- Fix some dragging issues with XWayland
@@ -368,6 +378,15 @@ hl.window_rule({
     },
 
     no_focus = true,
+})
+
+-- Make floating windows transparent
+hl.window_rule({
+	name = "flaoting-windows-opacity",
+	match = {
+		float = true, 
+	},
+	opacity = 0.90,
 })
 
 -- Float specific windows
@@ -455,27 +474,6 @@ hl.window_rule({
 	tag = "+game",
 })
 hl.window_rule({
-	name = "cs2-tag",
-	match = {
-		class = "cs2",
-	},
-	tag = "+game",
-})
-hl.window_rule({
-	name = "momentum-tag",
-	match = {
-		class = "momentum",
-	},
-	tag = "+game",
-})
-hl.window_rule({
-	name = "moonlight-tag",
-	match = {
-		class = "com.moonlight_stream.Moonlight",
-	},
-	tag = "+game",
-})
-hl.window_rule({
 	name = "gamescope-tag",
 	match = {
 		class = "gamescope",
@@ -506,6 +504,7 @@ hl.window_rule({
 	no_dim = true,
 	no_max_size = true,
 	no_shadow = true,
+	opaque = true,
 	persistent_size = true,
 	focus_on_activate = true,
 	immediate = true,
@@ -526,20 +525,29 @@ hl.window_rule({
 ---- GAME TEARING HOOK -----
 ----------------------------
 
-local tearingGames = {
-    ["cs2"] = true,
-    ["momentum"] = true,
-    ["steam_app_2622380"] = true,
-}
+local tearingGames = require("tearing-games")
 
 local trackedTearingGames = {}
 local tearingEnabled = false
 local stateFile = "/tmp/hypr-tearing-state"
 
+local function stateFileExists()
+    local file = io.open(stateFile, "r")
+
+    if file then
+        file:close()
+        return true
+    end
+
+    return false
+end
+
 local function enableTearing()
     if tearingEnabled then
         return
     end
+
+    local wasAlreadyEnabled = stateFileExists()
 
     hl.config({
         general = {
@@ -555,7 +563,9 @@ local function enableTearing()
 
     os.execute("touch " .. stateFile)
 
-    hl.exec_cmd([[notify-send "Gaming Mode" "Tearing Enabled // VRR Disabled"]])
+    if not wasAlreadyEnabled then
+        hl.exec_cmd([[notify-send "Gaming Mode" "Tearing Enabled // VRR Disabled"]])
+    end
 
     tearingEnabled = true
 end
@@ -599,7 +609,14 @@ hl.on("window.close", function(win)
     end
 end)
 
-if io.open(stateFile, "r") then
+-- Rebuild the tracked list after Hyprland starts or reloads.
+for _, win in ipairs(hl.get_windows()) do
+    if win.class and tearingGames[win.class] then
+        trackedTearingGames[win.address] = true
+    end
+end
+
+if next(trackedTearingGames) then
     enableTearing()
 end
 
@@ -668,9 +685,102 @@ hl.on("window.close", function(win)
     end
 end)
 
-if io.open(stateFilePerf, "r") then
-    setGamePerf(true)
+for _, win in ipairs(hl.get_windows()) do
+    if hasGameTag(win) then
+        trackedGames[win.address] = true
+    end
 end
+
+setGamePerf(next(trackedGames) ~= nil)
+
+
+------------------------------
+---- ADD ACTIVE GAME RULE ----
+------------------------------
+
+local gamesFile = os.getenv("HOME") .. "/.config/hypr/games.lua"
+
+local function notify(title, message)
+    hl.exec_cmd(string.format("notify-send %q %q", title, message))
+end
+
+local function addActiveGameRule()
+    local win = hl.get_active_window()
+    local class = win and win.class
+
+    if not class or class == "" then
+        notify("Game rule", "No focused window class found")
+        return
+    end
+
+    local file = assert(io.open(gamesFile, "a+"))
+    local contents = file:read("*a") or ""
+    local marker = "-- game-class: " .. class
+
+    if contents:find(marker, 1, true) then
+        file:close()
+        notify("Game rule", "Already exists: " .. class)
+        return
+    end
+
+    file:write(string.format([[
+-- game-class: %s
+hl.window_rule({
+    name = %q,
+    match = {
+        class = %q,
+    },
+    tag = "+game",
+})
+
+]], class, class .. "-tag", class))
+
+    file:close()
+    notify("Game rule added", class .. "-tag")
+end
+
+hl.bind(mainMod .. " + SHIFT + G", addActiveGameRule)
+
+require("games")
+
+
+---------------------------
+---- ADD TEARING GAMES ----
+---------------------------
+
+local tearingGamesFile = os.getenv("HOME") .. "/.config/hypr/tearing-games.lua"
+
+local function addActiveTearingGame()
+    local win = hl.get_active_window()
+    local class = win and win.class
+
+    if not class or class == "" then
+        return
+    end
+
+    if tearingGames[class] then
+        hl.exec_cmd('notify-send "Tearing game" "Already added: ' .. class .. '"')
+        return
+    end
+
+    tearingGames[class] = true
+    trackedTearingGames[win.address] = true
+    enableTearing()
+
+    local file = assert(io.open(tearingGamesFile, "w"))
+    file:write("return {\n")
+
+    for gameClass in pairs(tearingGames) do
+        file:write(string.format('    [%q] = true,\n', gameClass))
+    end
+
+    file:write("}\n")
+    file:close()
+
+    hl.exec_cmd('notify-send "Tearing game" "Added: ' .. class .. '"')
+end
+
+hl.bind(mainMod .. " + SHIFT + T", addActiveTearingGame)
 
 
 require("dms.cursor")
