@@ -25,3 +25,13 @@ hl.window_rule({
     tag = "+game",
 })
 
+-- game-class: Project Zomboid
+hl.window_rule({
+    name = "Project Zomboid-tag",
+    match = {
+        class = "Project Zomboid",
+    },
+    tag = "+game",
+    no_vrr = true,
+})
+

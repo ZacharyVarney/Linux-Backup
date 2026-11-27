@@ -36,7 +36,7 @@ local xwaylandPrimary = "DP-1"
 -- Set programs that you use
 local terminal    = "kitty"
 local fileManager = "dolphin"
-local menu        = "dms ipc call spotlight-bar toggle"
+local menu        = "panel-toggle launcher"
 local browser 	  = "brave-origin"
 local sysMonitor  = "missioncenter"
 
@@ -48,10 +48,11 @@ local sysMonitor  = "missioncenter"
 -- Autostart necessary processes (like notifications daemons, status bars, etc.)
 -- Or execute your favorite apps at launch like this
  hl.on("hyprland.start", function () 
+   hl.exec_cmd("hyprctl setcursor Breeze_Light 24")
    hl.exec_cmd("xrandr --output " .. xwaylandPrimary .. " --primary")
    hl.exec_cmd("hyprpm reload")
    hl.exec_cmd("bash -c 'wl-paste --watch cliphist store &'")
-   hl.exec_cmd("dms run")
+   hl.exec_cmd("noctalia")
    hl.exec_cmd("gsr-ui launch-daemon")
  end)
 
@@ -65,6 +66,10 @@ hl.env("QT_QPA_PLATFORMTHEME_QT6", "qt6ct")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
+hl.env("HYPRCURSOR_THEME", "Breeze_Light")
+hl.env("XCURSOR_THEME", "Breeze_Light")
+hl.env("HYPRCURSOR_SIZE", "24")
+hl.env("XCURSOR_SIZE", "24")
 
 
 ------------------
@@ -79,9 +84,9 @@ hl.config({
 })
 
 
---------------------
----- WORKSPACES ----
---------------------
+-----------------------------
+---- WORKSPACES & LAYERS ----
+-----------------------------
 
 -- Pinning workspaces & setting layouts
 hl.workspace_rule({ workspace = "1", monitor = "DP-1", persistent = true })
@@ -97,6 +102,25 @@ hl.window_rule({ match = { float = false, workspace = "w[tv1]" }, border_size = 
 hl.window_rule({ match = { float = false, workspace = "w[tv1]" }, rounding = 0 })
 hl.window_rule({ match = { float = false, workspace = "f[1]" }, border_size = 0 })
 hl.window_rule({ match = { float = false, workspace = "f[1]" }, rounding = 0 })
+
+-- Noctalia Layer Rules
+hl.layer_rule({
+	name = "noctalia-blur",
+	match = {
+		namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$",
+	},
+	ignore_alpha = 0.5,
+	blur = true,
+	blur_popups = true,
+})
+
+hl.layer_rule({
+	name = "noctalia-no-anim",
+	match = {
+	  namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$",
+	},
+	no_anim = true,
+})
 
 
 -----------------
@@ -132,8 +156,13 @@ hl.config({
         allow_tearing = false,
 
         layout = "scrolling",
+
+        gaps_in = 5,
+        gaps_out = 10,
+        border_size = 2,
     },
     decoration = {
+    	rounding = 12,
         rounding_power = 2,
 
         -- Change transparency of focused and unfocused windows
@@ -213,10 +242,12 @@ hl.config({
     },
     render = {
     	direct_scanout = 2,
+    	cm_auto_hdr = 0,
     },
     cursor = {
     	no_hardware_cursors = 2,
     	no_break_fs_vrr = 0,
+    	inactive_timeout = 10,
     },
 })
 
@@ -251,6 +282,7 @@ hl.config({
 ---------------------
 
 local mainMod = "SUPER" -- Sets "Windows" key as main modifier
+local ipc = "noctalia msg "
 
 hl.bind(mainMod .. " + T", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + C", hl.dsp.window.close())
@@ -260,17 +292,17 @@ hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
 hl.bind(mainMod .. " + B", hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Escape", hl.dsp.exec_cmd(sysMonitor))
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + I", hl.dsp.exec_cmd("dms screenshot full -f png"))
-hl.bind(mainMod .. " + CTRL + I", hl.dsp.exec_cmd("dms screenshot region -f png"))
-hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd("dms screenshot window -f png"))
+hl.bind(mainMod .. " + R", hl.dsp.exec_cmd(ipc .. menu))
+hl.bind(mainMod .. " + I", hl.dsp.exec_cmd(ipc .. "screenshot-fullscreen"))
+hl.bind(mainMod .. " + CTRL + I", hl.dsp.exec_cmd(ipc .. "screenshot-region"))
+hl.bind(mainMod .. " + SHIFT + I", hl.dsp.exec_cmd(ipc .. "screenshot-window"))
 hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("pavucontrol-qt"))
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("dms ipc call lock lock"))
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd("dms ipc call clipboard toggle"))
-hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("dms ipc call keybinds toggle hyprland"))
-hl.bind(mainMod .. " + N", hl.dsp.exec_cmd("dms ipc call notepad toggle"))
-hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("dms ipc call spotlight toggleQuery !"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd(ipc .. "session lock"))
+hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(ipc .. "panel-toggle clipboard"))
+hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd(ipc .. "window-switcher hold"))
 hl.bind(mainMod .. " + F", hl.dsp.window.fullscreen({ action = "toggle" }))
+hl.bind(mainMod .. " + W", hl.dsp.exec_cmd("noctalia msg panel-toggle wallpaper"))
+hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("noctalia msg panel-toggle tadomika_ari/w-engine:w-engine-panel"))
 
 -- Zoom Binds
 local zoom_factor = 1.0
@@ -339,18 +371,18 @@ hl.bind(mainMod .. " + mouse:272", hl.dsp.window.drag(),   { mouse = true })
 hl.bind(mainMod .. " + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
 -- Laptop multimedia keys for volume and LCD brightness
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("dms ipc call audio increment 3"), { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("dms ipc call audio decrement 3"),      { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("dms ipc call audio mute"),     { locked = true, repeating = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("dms ipc call audio micmute"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd("dms ipc call brightness increment 5 ''"),                  { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd("dms ipc call brightness decrement 5 ''"),                  { locked = true, repeating = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(ipc .. "volume-up"), { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(ipc .. "volume-down"),      { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd(ipc .. "volume-mute"),     { locked = true, repeating = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd(ipc .. "mic-mute"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",  hl.dsp.exec_cmd(ipc .. "brightness-up"),                  { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown",hl.dsp.exec_cmd(ipc .. "brightness-down"),                  { locked = true, repeating = true })
 
 -- Requires playerctl
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("dms ipc call mpris next"),       { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("dms ipc call mpris playPause"), { locked = true })
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd("dms ipc call mpris playPause"), { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd("dms ipc call mpris previous"),   { locked = true })
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd(ipc .. "media next"),       { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd(ipc .. "media stop"), { locked = true })
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd(ipc .. "media toggle"), { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd(ipc .. "media previous"),   { locked = true })
 
 
 --------------------------------
@@ -655,13 +687,13 @@ local function setGamePerf(enabled)
 
     if enabled then
         hl.exec_cmd("powerprofilesctl set performance")
-        hl.exec_cmd("dms ipc notifications enableDoNotDisturbIndefinitely")
+        hl.exec_cmd(ipc .. "notification-dnd-set on")
 
         -- Save state for HyprLua reload recovery
         os.execute("touch " .. stateFilePerf)
     else
         hl.exec_cmd("powerprofilesctl set balanced")
-        hl.exec_cmd("dms ipc notifications disableDoNotDisturb")
+        hl.exec_cmd(ipc .. "notification-dnd-set off")
 
         -- Remove state when gaming mode ends
         os.remove(stateFilePerf)
@@ -783,7 +815,5 @@ end
 hl.bind(mainMod .. " + SHIFT + T", addActiveTearingGame)
 
 
-require("dms.cursor")
-require("dms.layout")
-require("dms.binds")
-require("dms.binds-user")
+-- For Noctalia Color templates
+require("noctalia").apply_theme()
