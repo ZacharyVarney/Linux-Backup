@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+
+class="$1"
+
+if [ -z "$class" ]; then
+    class=$(hyprctl activewindow | sed -n 's/^[[:space:]]*class: //p' | head -n1)
+fi
+
+if [ -z "$class" ]; then
+    notify-send "Overrides" "No focused window class found"
+    exit 1
+fi
+
+file="$HOME/.config/hypr/game-overrides.tsv"
+touch "$file"
+
+flags=$(CLASS="$class" awk -F'\t' '$1==ENVIRON["CLASS"]{print $2}' "$file")
+
+has() { [[ ",$flags," == *",$1,"* ]] && echo TRUE || echo FALSE; }
+
+write_flags() {
+    local tmp; tmp=$(mktemp)
+    CLASS="$class" awk -F'\t' '$1!=ENVIRON["CLASS"]' "$file" > "$tmp"
+    [ -n "$1" ] && printf '%s\t%s\n' "$class" "$1" >> "$tmp"
+    mv "$tmp" "$file"
+}
+
+selected=$(zenity --list --checklist \
+    --title="Overrides: $class" \
+    --text="Tick what applies to: <b>$safe_class</b>\n\n<i>Changes won't apply until the game is restarted.</i>\n\n<i>Note: no_vrr is redundant for tearing games, since tearing already disables VRR.</i>" \
+    --column="" --column="key" --column="Option" \
+    --hide-column=2 --print-column=2 --separator=',' \
+    --width=360 --height=320 \
+    "$(has game)"    game    "Manually tag: game" \
+    "$(has tearing)" tearing "Manually tag: tearing" \
+    "$(has no_vrr)"  no_vrr  "Window rule: no_vrr" \
+    FALSE            clear   "Remove all overrides") || exit 0
+
+if [[ ",$selected," == *",clear,"* ]]; then
+    write_flags ""
+else
+    write_flags "$selected"
+fi
+
+hyprctl reload
