@@ -1,7 +1,7 @@
 ------------------
 ---- MONITORS ----
 ------------------
-
+-- testing this stuff
 hl.monitor({
     output   = "DP-1",
     mode     = "3440x1440@165",
@@ -246,7 +246,7 @@ hl.config({
     },
     cursor = {
     	no_hardware_cursors = 2,
-    	no_break_fs_vrr = 0,
+    	no_break_fs_vrr = 2,
     	inactive_timeout = 10,
     },
 })
@@ -327,6 +327,9 @@ hl.bind(mainMod .. " + CTRL + Y", function()
     zoom_factor = 1.0
     set_zoom()
 end)
+
+-- Game override menu
+hl.bind(mainMod .. " + SHIFT + G", hl.dsp.exec_cmd("~/.local/bin/game-override-menu"))
 
 -- Move focus with mainMod + arrow keys
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -500,349 +503,21 @@ hl.window_rule({
     pin = true,
     focus_on_activate = false,
 })
--- Tagging game windows
 hl.window_rule({
-	name = "proton-game-tag",
-	match = {
-		xdg_tag = "proton-game",
-	},
-	tag = "+game",
+    name = "steam-toast-hide-on-nonsteam-fullscreen",
+    match = {
+        title = "^(notificationtoasts_.*_desktop)$",
+        class = "^(steam)$",
+        workspace = "f[0]",
+    },
+    workspace = "5 silent",
+    pin = false,
 })
-hl.window_rule({
-	name = "steam-apps-tag",
-	match = {
-		initial_class = "steam_app_.*",
-	},
-	tag = "+game",
-})
-hl.window_rule({
-	name = "gamescope-tag",
-	match = {
-		class = "gamescope",
-	},
-	tag = "+game",
-})
-hl.window_rule({
-	name = "minecraft-tag",
-	match = {
-		class = "Minecraft.*",
-	},
-	tag = "+game",
-})
--- Rules to apply
 
--- Shared rules for game-tagged windows
-local gameRules = {
-    border_size = 0,
-    rounding = 0,
-    decorate = false,
-    force_rgbx = true,
-    sync_fullscreen = true,
-    no_anim = true,
-    no_blur = true,
-    no_dim = true,
-    no_max_size = true,
-    no_shadow = true,
-    no_glow = true,
-    no_wobble = true,
-    persistent_size = true,
-    focus_on_activate = true,
-    opaque = true,
-    fullscreen_state = "2 2",
-}
 
--- Tearing = everything above + extras
-local tearingExtras = {
-    immediate = true,
-}
 
-local function applyGameRules(tag, extras)
-    local rule = {
-        name = tag .. "-games",
-        match = { tag = tag, fullscreen = true },
-    }
-
-    for key, value in pairs(gameRules) do
-        rule[key] = value
-    end
-
-    for key, value in pairs(extras or {}) do
-        rule[key] = value
-    end
-
-    hl.window_rule(rule)
-
-    hl.window_rule({
-        name = tag .. "-game-popups",
-        match = { tag = tag },
-        content = "game",
-        workspace = 3,
-        center = true,
-        idle_inhibit = "always",
-    })
-end
-
-applyGameRules("game")
-applyGameRules("tearing", tearingExtras)
-
-
-------------------------------
----- GAME OVERRIDES MENU -----
-------------------------------
-
-local overridesFile = os.getenv("HOME") .. "/.config/hypr/game-overrides.tsv"
-
-local function escapeRegex(s)
-    return (s:gsub("[%^%$%(%)%.%[%]%*%+%?%-{}|\\]", "\\%0"))
-end
-
-local function loadOverrides()
-    local f = io.open(overridesFile, "r")
-    if not f then return end
-
-    for line in f:lines() do
-        local class, flags = line:match("^(.-)\t(.*)$")
-
-        if class and class ~= "" then
-            local match = { class = "^" .. escapeRegex(class) .. "$" }
-
-            for flag in flags:gmatch("[^,]+") do
-                if flag == "game" or flag == "tearing" then
-                    hl.window_rule({
-                        name  = class .. "-override-" .. flag,
-                        match = match,
-                        tag   = "+" .. flag,
-                    })
-                elseif flag == "no_vrr" then
-                    hl.window_rule({
-                        name   = class .. "-override-no_vrr",
-                        match  = match,
-                        no_vrr = true,
-                    })
-                end
-            end
-        end
-    end
-
-    f:close()
-end
-
-loadOverrides()
-
-hl.bind(mainMod .. " + SHIFT + G", function()
-    local win = hl.get_active_window()
-    local class = win and win.class
-
-    if not class or class == "" then
-        hl.exec_cmd([[notify-send "Overrides" "No focused window class found"]])
-        return
-    end
-
-    local quoted = "'" .. class:gsub("'", "'\\''") .. "'"
-    hl.exec_cmd("~/.local/bin/game-override-menu " .. quoted)
-end)
-
-
-----------------------------
----- GAME TEARING HOOK -----
-----------------------------
-
-local tearingTag = "tearing"
-local trackedTearingGames = {}
-local tearingEnabled = false
-local stateFile = "/tmp/hypr-tearing-state"
-
-local function hasTearingTag(win)
-    if not win then
-        return false
-    end
-
-    if win.tags then
-        for _, tag in ipairs(win.tags) do
-            if tag == tearingTag or tag == tearingTag .. "*" then
-                return true
-            end
-        end
-    end
-
-    return false
-end
-
-local function stateFileExists()
-    local file = io.open(stateFile, "r")
-
-    if file then
-        file:close()
-        return true
-    end
-
-    return false
-end
-
-local function enableTearing()
-    if tearingEnabled then
-        return
-    end
-
-    local wasAlreadyEnabled = stateFileExists()
-
-    hl.config({
-        general = {
-            allow_tearing = true,
-        },
-        misc = {
-            vrr = 0,
-        },
-        render = {
-            direct_scanout = 0,
-        },
-    })
-
-    os.execute("touch " .. stateFile)
-
-    if not wasAlreadyEnabled then
-        hl.exec_cmd([[notify-send "Gaming Mode" "Tearing Enabled // VRR Disabled"]])
-    end
-
-    tearingEnabled = true
-end
-
-local function disableTearing()
-    if not tearingEnabled then
-        return
-    end
-
-    hl.config({
-        general = {
-            allow_tearing = false,
-        },
-        misc = {
-            vrr = 3,
-        },
-        render = {
-            direct_scanout = 2,
-        },
-    })
-
-    os.remove(stateFile)
-
-    hl.exec_cmd([[notify-send "Gaming Mode" "Tearing Disabled // VRR Enabled"]])
-
-    tearingEnabled = false
-end
-
-hl.on("window.open", function(win)
-    if hasTearingTag(win) then
-        trackedTearingGames[win.address] = true
-        enableTearing()
-    end
-end)
-
-hl.on("window.close", function(win)
-    if not trackedTearingGames[win.address] then
-        return
-    end
-
-    trackedTearingGames[win.address] = nil
-
-    if next(trackedTearingGames) == nil then
-        disableTearing()
-    end
-end)
-
--- Rebuild the tracked list after Hyprland starts or reloads.
-for _, win in ipairs(hl.get_windows()) do
-    if hasTearingTag(win) then
-        trackedTearingGames[win.address] = true
-    end
-end
-
-if next(trackedTearingGames) then
-    enableTearing()
-else
-    disableTearing()
-end
-
-
--------------------------------
----- GAME PERFORMANCE HOOK ----
--------------------------------
-
-local gameTags = { "game", "tearing" }
-local gamePerfEnabled = false
-local trackedGames = {}
-
-local function hasGameTag(win)
-    if not win or not win.tags then
-        return false
-    end
-
-    for _, tag in ipairs(win.tags) do
-        for _, wanted in ipairs(gameTags) do
-            if tag == wanted or tag == wanted .. "*" then
-                return true
-            end
-        end
-    end
-
-    return false
-end
-
-local function setGamePerf(enabled)
-    if enabled == gamePerfEnabled then
-        return
-    end
-
-    gamePerfEnabled = enabled
-
-    if enabled then
-        hl.exec_cmd("powerprofilesctl set performance")
-        hl.exec_cmd(ipc .. "notification-dnd-set on")
-    else
-        hl.exec_cmd("powerprofilesctl set balanced")
-        hl.exec_cmd(ipc .. "notification-dnd-set off")
-    end
-end
-
-hl.on("window.open", function(win)
-    if hasGameTag(win) then
-        trackedGames[win.address] = true
-        setGamePerf(true)
-    end
-end)
-
-hl.on("window.close", function(win)
-    if trackedGames[win.address] then
-        trackedGames[win.address] = nil
-    end
-
-    if next(trackedGames) == nil then
-        setGamePerf(false)
-    end
-end)
-
-for _, win in ipairs(hl.get_windows()) do
-    if hasGameTag(win) then
-        trackedGames[win.address] = true
-    end
-end
-
-setGamePerf(next(trackedGames) ~= nil)
-
-
----------------------------------
----- FLOATING FULLSCREEN FIX ----
----------------------------------
-
-local function unfloatFullscreenGame(w)
-    if w == nil or not w.floating or w.fullscreen == 0 then return end
-    if not hasGameTag(w) then return end
-    hl.dispatch(hl.dsp.window.float({ window = w, action = "disable" }))
-end
-
-hl.on("window.fullscreen", unfloatFullscreenGame)
-
-
+-- Gaming hyprland rules & custom code
+require("gaming")
 
 -- For Noctalia Color templates
 require("noctalia").apply_theme()
