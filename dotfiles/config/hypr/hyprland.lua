@@ -1,7 +1,7 @@
 ------------------
 ---- MONITORS ----
 ------------------
--- testing this stuff
+
 hl.monitor({
     output   = "DP-1",
     mode     = "3440x1440@165",
@@ -35,7 +35,7 @@ local xwaylandPrimary = "DP-1"
 
 -- Set programs that you use
 local terminal    = "kitty"
-local fileManager = "dolphin"
+local fileManager = "luciole"
 local menu        = "panel-toggle launcher"
 local browser 	  = "brave-origin"
 local sysMonitor  = "missioncenter"
