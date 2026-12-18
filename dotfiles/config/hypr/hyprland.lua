@@ -64,6 +64,7 @@ local sysMonitor  = "missioncenter"
 hl.env("QT_QPA_PLATFORMTHEME", "qt6ct")
 hl.env("QT_QPA_PLATFORMTHEME_QT6", "qt6ct")
 hl.env("QT_WAYLAND_DISABLE_WINDOWDECORATION", "1")
+hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
 hl.env("GDK_BACKEND", "wayland,x11,*")
 hl.env("QT_QPA_PLATFORM", "wayland;xcb")
 hl.env("HYPRCURSOR_THEME", "Breeze_Light")
@@ -501,7 +502,8 @@ hl.window_rule({
         class = "^(steam)$"
     },
     pin = true,
-    focus_on_activate = false,
+    rounding = 0,
+	opaque = true,
 })
 hl.window_rule({
     name = "steam-toast-hide-on-nonsteam-fullscreen",
