@@ -50,7 +50,6 @@ local sysMonitor  = "missioncenter"
  hl.on("hyprland.start", function () 
    hl.exec_cmd("hyprctl setcursor Breeze_Light 24")
    hl.exec_cmd("xrandr --output " .. xwaylandPrimary .. " --primary")
-   hl.exec_cmd("hyprpm reload")
    hl.exec_cmd("bash -c 'wl-paste --watch cliphist store &'")
    hl.exec_cmd("noctalia")
    hl.exec_cmd("gsr-ui launch-daemon")
@@ -121,30 +120,6 @@ hl.layer_rule({
 	  namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$",
 	},
 	no_anim = true,
-})
-
-
------------------
----- PLUGINS ----
------------------
-
-hl.config({
-	-- Overview plugin
-    plugin = {
-        scrolloverview = {
-            gesture_distance = 300, -- how far is the "max" for the gesture
-            scale = 0.5, -- preferred overview scale
-            workspace_gap = 100,
-            layout = "vertical", -- vertical, horizontal, or auto (per-monitor orientation)
-            wallpaper = 2, -- 0: global only, 1: per-workspace only, 2: both
-            blur = true, -- blur only the main overview wallpaper
-
-            shadow = {
-                enabled = true,
-                range = 30,
-            },
-        },
-    },
 })
 
 
@@ -355,11 +330,6 @@ hl.bind(mainMod .. " + SHIFT + H", hl.dsp.layout("colresize -conf"))
 -- Move monocle windows around
 hl.bind(mainMod .. " + M", hl.dsp.layout("cyclenext"))
 hl.bind(mainMod .. " + SHIFT + M", hl.dsp.layout("cycleprev"))
-
--- Toggle ScrollOverview
-hl.bind(mainMod .. " + SPACE", function()
-    hl.plugin.scrolloverview.overview("toggle all")
-end)
 
 -- Switch workspaces with mainMod + [0-9]
 -- Move active window to a workspace with mainMod + SHIFT + [0-9]
