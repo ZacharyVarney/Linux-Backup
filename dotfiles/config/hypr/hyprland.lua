@@ -323,6 +323,8 @@ hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }
 -- Move scrolling windows around
 hl.bind(mainMod .. " + CTRL + left", hl.dsp.layout("move -col"))
 hl.bind(mainMod .. " + CTRL + right", hl.dsp.layout("move +col"))
+hl.bind(mainMod .. " + mouse_down", hl.dsp.layout("move -col"))
+hl.bind(mainMod .. " + mouse_up", hl.dsp.layout("move +col"))
 hl.bind(mainMod .. " + K", hl.dsp.layout("swapcol l"))
 hl.bind(mainMod .. " + SHIFT + K", hl.dsp.layout("swapcol r"))
 hl.bind(mainMod .. " + H", hl.dsp.layout("colresize +conf"))
