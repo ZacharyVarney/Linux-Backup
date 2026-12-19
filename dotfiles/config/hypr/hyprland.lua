@@ -386,15 +386,6 @@ hl.window_rule({
 
     no_focus = true,
 })
-
--- Make floating windows transparent
-hl.window_rule({
-	name = "flaoting-windows-opacity",
-	match = {
-		float = true, 
-	},
-	opacity = 0.90,
-})
  
 -- Float specific windows
 hl.window_rule({
