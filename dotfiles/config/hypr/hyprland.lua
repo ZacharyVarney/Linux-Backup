@@ -50,6 +50,7 @@ local sysMonitor  = "missioncenter"
  hl.on("hyprland.start", function () 
    hl.exec_cmd("hyprctl setcursor Breeze_Light 24")
    hl.exec_cmd("xrandr --output " .. xwaylandPrimary .. " --primary")
+   hl.exec_cmd("bash $HOME/.config/hypr/scaling-xorg.sh")
    hl.exec_cmd("bash -c 'wl-paste --watch cliphist store &'")
    hl.exec_cmd("noctalia")
    hl.exec_cmd("gsr-ui launch-daemon")
@@ -291,15 +292,15 @@ local function set_zoom()
     })
 end
 
-hl.bind(mainMod .. " + SHIFT + Y", function()
+hl.bind(mainMod .. " + CTRL + mouse_down", function()
     zoom_factor = math.max(1.0, zoom_factor - zoom_step)
     set_zoom()
 end)
-hl.bind(mainMod .. " + Y", function()
+hl.bind(mainMod .. " + CTRL + mouse_up", function()
     zoom_factor = math.min(5.0, zoom_factor + zoom_step)
     set_zoom()
 end)
-hl.bind(mainMod .. " + CTRL + Y", function()
+hl.bind(mainMod .. " + CTRL + mouse:274", function()
     zoom_factor = 1.0
     set_zoom()
 end)
@@ -474,6 +475,7 @@ hl.window_rule({
     pin = true,
     rounding = 0,
 	opaque = true,
+	no_anim = true,
 })
 hl.window_rule({
     name = "steam-toast-hide-on-nonsteam-fullscreen",
